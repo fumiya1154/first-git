@@ -1,12 +1,61 @@
 <!DOCTYPE html>
 <html lang="ja">
   <head>
-    <meta charaset="utf-8">
-    <title>Gitチュートリアル</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ブロック崩し</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #0f172a;
+        color: #e2e8f0;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      h1 {
+        margin: 8px 0 0;
+        font-size: 1.5rem;
+        letter-spacing: 0.05em;
+      }
+      #hud {
+        display: flex;
+        gap: 24px;
+        font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+      }
+      #hud span {
+        color: #38bdf8;
+        font-weight: 700;
+      }
+      canvas {
+        background: #020617;
+        border: 2px solid #1e293b;
+        border-radius: 8px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        touch-action: none;
+      }
+      #hint {
+        font-size: 0.85rem;
+        color: #64748b;
+      }
+    </style>
   </head>
   <body>
-    <h1>はじめてのバージョン管理</h1>
-    <p>Gitを使ってバージョン管理する。</p>
-    <img src="git-logo.png" alt="git logo">
+    <h1>ブロック崩し</h1>
+    <div id="hud">
+      <div>スコア: <span id="score">0</span></div>
+      <div>残機: <span id="lives">3</span></div>
+    </div>
+    <canvas id="game" width="480" height="520"></canvas>
+    <p id="hint">← → キー または マウス／タッチでパドルを操作。スペースキーで開始／リスタート</p>
+    <script src="main.js"></script>
   </body>
 </html>
