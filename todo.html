@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ToDo リスト</title>
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --card: #ffffff;
+        --border: #e0e0e0;
+        --accent: #2f80ed;
+        --muted: #888;
+        --danger: #eb5757;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+        background: var(--bg);
+        color: #222;
+        display: flex;
+        justify-content: center;
+        padding: 32px 16px;
+      }
+      .app {
+        width: 100%;
+        max-width: 480px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+      h1 {
+        margin: 0;
+        padding: 20px;
+        font-size: 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .row { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+      form { display: flex; gap: 8px; }
+      input[type="text"] {
+        flex: 1;
+        padding: 10px 12px;
+        font-size: 15px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      input[type="text"]:focus { outline: none; border-color: var(--accent); }
+      button {
+        cursor: pointer;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .add-btn {
+        padding: 10px 16px;
+        background: var(--accent);
+        color: #fff;
+      }
+      .filters { display: flex; gap: 8px; }
+      .filter-btn {
+        padding: 6px 12px;
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+      ul { list-style: none; margin: 0; padding: 0; }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      li:last-child { border-bottom: none; }
+      li .text { flex: 1; }
+      li.done .text { text-decoration: line-through; color: var(--muted); }
+      .del-btn { padding: 4px 10px; background: transparent; color: var(--danger); }
+      .del-btn:hover { text-decoration: underline; }
+      .empty { padding: 24px 20px; text-align: center; color: var(--muted); }
+      footer {
+        padding: 14px 20px;
+        font-size: 13px;
+        color: var(--muted);
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <h1>ToDo リスト</h1>
+
+      <!-- 入力フォーム (AC-1, AC-2) -->
+      <div class="row">
+        <form id="todo-form">
+          <input type="text" id="todo-input" placeholder="やることを入力…" autocomplete="off">
+          <button type="submit" class="add-btn">追加</button>
+        </form>
+      </div>
+
+      <!-- フィルタ (AC-5) -->
+      <div class="row filters" id="filters">
+        <button class="filter-btn active" data-filter="all">すべて</button>
+        <button class="filter-btn" data-filter="active">未完了</button>
+        <button class="filter-btn" data-filter="done">完了</button>
+      </div>
+
+      <!-- タスク一覧 -->
+      <ul id="todo-list"></ul>
+
+      <!-- 残り件数 (AC-6) -->
+      <footer id="footer"></footer>
+    </div>
+
+    <script>
+      const STORAGE_KEY = "todos";
+      let todos = [];
+      let filter = "all"; // "all" | "active" | "done"
+
+      // --- データ層 (T-3) ---
+      function loadTodos() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) {
+          return []; // 壊れたJSONは空配列で開始 (plan §6)
+        }
+      }
+      function saveTodos() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      }
+
+      // --- 操作 (T-4, T-6, T-7) ---
+      function addTodo(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return; // 空入力ブロック (AC-2)
+        todos.push({ id: String(Date.now()) + Math.random(), text: trimmed, done: false });
+        saveTodos();
+        render();
+      }
+      function toggleTodo(id) {
+        const t = todos.find((t) => t.id === id);
+        if (t) { t.done = !t.done; saveTodos(); render(); }
+      }
+      function deleteTodo(id) {
+        todos = todos.filter((t) => t.id !== id);
+        saveTodos();
+        render();
+      }
+      function setFilter(f) {
+        filter = f;
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.filter === f);
+        });
+        render();
+      }
+
+      // --- 描画 (T-5) ---
+      function render() {
+        const list = document.getElementById("todo-list");
+        list.innerHTML = "";
+
+        const visible = todos.filter((t) => {
+          if (filter === "active") return !t.done;
+          if (filter === "done") return t.done;
+          return true;
+        });
+
+        if (visible.length === 0) {
+          const li = document.createElement("li");
+          li.className = "empty";
+          li.textContent = "タスクはありません";
+          list.appendChild(li);
+        } else {
+          visible.forEach((t) => {
+            const li = document.createElement("li");
+            li.dataset.id = t.id;
+            if (t.done) li.classList.add("done");
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = t.done;
+            checkbox.dataset.action = "toggle";
+
+            const span = document.createElement("span");
+            span.className = "text";
+            span.textContent = t.text; // XSS対策 (plan §6)
+
+            const del = document.createElement("button");
+            del.className = "del-btn";
+            del.textContent = "削除";
+            del.dataset.action = "delete";
+
+            li.append(checkbox, span, del);
+            list.appendChild(li);
+          });
+        }
+
+        const remaining = todos.filter((t) => !t.done).length;
+        document.getElementById("footer").textContent = `残り ${remaining} 件`; // AC-6
+      }
+
+      // --- 配線 (T-8) ---
+      document.getElementById("todo-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("todo-input");
+        addTodo(input.value);
+        input.value = "";
+        input.focus();
+      });
+
+      // イベント委譲でトグル/削除を処理 (plan §5)
+      document.getElementById("todo-list").addEventListener("click", (e) => {
+        const li = e.target.closest("li");
+        if (!li || !li.dataset.id) return;
+        const action = e.target.dataset.action;
+        if (action === "toggle") toggleTodo(li.dataset.id);
+        else if (action === "delete") deleteTodo(li.dataset.id);
+      });
+
+      document.getElementById("filters").addEventListener("click", (e) => {
+        if (e.target.dataset.filter) setFilter(e.target.dataset.filter);
+      });
+
+      // 初期化 (AC-7)
+      todos = loadTodos();
+      render();
+    </script>
+  </body>
+</html>
